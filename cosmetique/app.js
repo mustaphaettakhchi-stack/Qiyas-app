@@ -261,7 +261,7 @@ $('pdf').onclick = seul(async () => {
   if (!complet() || ((dirty || !cur.id) && !(await enregistrer()))) return;
   try {
     await Promise.all([400, 700].map(w => document.fonts.load(`${w} 40px Poppins`)));
-    const v = cur.vendeurFige || reglages.vendeurs[cur.vendeur], bytes = devisPDF(cur, v, reglages.logo);
+    const v = cur.vendeurFige || reglages.vendeurs[cur.vendeur], bytes = devisPDF(cur, v, reglages.logo || LOGO_HN);
     const client = cur.client.nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40), nom = `${cur.statut === 'commande' ? 'Commande' : 'Devis'}_${cur.cmdNumero || cur.numero}${client && '_' + client}.pdf`;
     remettre(new Blob([bytes], { type: 'application/pdf' }), nom);
     if (!v.adresse || !v.identifiants) toast('Attention : adresse ou identifiants légaux absents dans Réglages.');

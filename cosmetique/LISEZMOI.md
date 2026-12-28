@@ -1,4 +1,4 @@
-# Devis cosmétiques
+# HN cosmétiques et produits de beauté : devis et commandes
 
 Application web installable (Android et iPhone) pour établir des devis et des bons de commande de produits cosmétiques, en euros et en francs suisses. Elle reprend le fonctionnement de « Devis chantier LAMAALAM ».
 

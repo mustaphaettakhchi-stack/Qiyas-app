@@ -1,5 +1,5 @@
 {
-  "name": "Devis cosmétiques", "short_name": "Cosmétiques", "lang": "fr", "id": "./", "start_url": "./", "scope": "./",
+  "name": "HN cosmétiques et produits de beauté", "short_name": "HN Beauté", "lang": "fr", "id": "./", "start_url": "./", "scope": "./",
   "display": "standalone", "background_color": "#14100D", "theme_color": "#14100D",
   "description": "Devis et bons de commande de produits cosmétiques, en euros et en francs suisses",
   "icons": [
