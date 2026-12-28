@@ -1,0 +1,10 @@
+{
+  "name": "Devis cosmétiques", "short_name": "Cosmétiques", "lang": "fr", "id": "./", "start_url": "./", "scope": "./",
+  "display": "standalone", "background_color": "#2A1A22", "theme_color": "#2A1A22",
+  "description": "Devis et bons de commande de produits cosmétiques, en euros et en francs suisses",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2A1A22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cosmétiques">
+<title>Devis cosmétiques</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><img id="logo" src="icones/icone-192.png" alt=""><div><b>Devis cosmétiques</b><small id="marque"></small></div></div>
+  <nav><button id="tabDevis" class="on">Devis</button><button id="tabGrille">Produits</button><button id="tabReglages">Réglages</button></nav>
+</header>
+<main>
+  <section id="vList">
+    <div id="rappel" class="note" hidden></div>
+    <button class="btn pri large" id="newDevis">+ Nouveau devis</button>
+    <input id="lQ" type="search" placeholder="Chercher un client ou un numéro" aria-label="Chercher un devis">
+    <div id="list"></div>
+  </section>
+
+  <section id="vEdit" hidden>
+    <button class="btn" id="back">← Tous les devis</button>
+    <div id="verrou" class="note" hidden></div>
+    <fieldset id="contenu">
+      <div class="card">
+        <div class="tete"><h2 id="eNum"></h2><span id="eStatut" class="badge"></span></div>
+        <label for="vend">Société et devise</label><select id="vend"></select>
+        <h3>Client</h3>
+        <label for="cNom">Nom ou enseigne</label><input id="cNom" autocomplete="off" dir="auto">
+        <div class="grid2"><div><label for="cTel">Téléphone</label><input id="cTel" type="tel" autocomplete="off"></div><div><label for="cMail">E-mail</label><input id="cMail" type="email" autocomplete="off"></div></div>
+        <label for="cAdr">Adresse</label><textarea id="cAdr" class="court" dir="auto"></textarea>
+      </div>
+      <div class="card">
+        <h2>Notes privées</h2>
+        <textarea id="notes" class="court" placeholder="Besoins du client, type de peau, préférences… Ces notes n'apparaissent pas sur le devis."></textarea>
+        <button class="btn" id="mic" type="button" hidden>🎤 Dicter</button><div id="partial" class="muted"></div>
+      </div>
+      <div class="card">
+        <h2>Produits</h2>
+        <div id="lignes"></div>
+        <button class="btn large" id="addP" type="button">+ Ajouter un produit</button>
+        <div id="picker" hidden><input id="pickQ" type="search" placeholder="Chercher (crème, référence…)" aria-label="Chercher un produit"><div class="pick" id="pickList"></div></div>
+      </div>
+      <div class="card">
+        <h2>Remise, TVA et paiement</h2>
+        <div class="grid2">
+          <div><label for="fRem">Remise globale (%)</label><input id="fRem" inputmode="decimal" class="num" placeholder="0"></div>
+          <div><label for="fTva">TVA (%)</label><input id="fTva" inputmode="decimal" class="num"></div>
+          <div><label for="fAc">À payer à la commande (%)</label><input id="fAc" inputmode="decimal" class="num"></div>
+          <div><label for="fVal">Validité (jours)</label><input id="fVal" inputmode="numeric" class="num"></div>
+        </div>
+        <label for="fMen">Mention TVA (si besoin)</label><input id="fMen" placeholder="Ex. mention d'exonération">
+      </div>
+    </fieldset>
+    <div class="tot-card" id="tot"></div>
+    <fieldset id="contenu2">
+      <div class="card">
+        <h2>Précisions sur le devis</h2>
+        <label for="fPre">Précisions (une par ligne)</label><textarea id="fPre" class="court"></textarea>
+        <label for="fCond">Conditions (une par ligne)</label><textarea id="fCond" class="court"></textarea>
+      </div>
+    </fieldset>
+    <div class="card">
+      <h2>Bon pour accord du client</h2>
+      <p class="muted" id="sigState"></p>
+      <div id="sigZone"><canvas id="sig" aria-label="Zone de signature"></canvas>
+      <div class="row"><button class="btn" id="sigClear">Effacer</button><button class="btn pri" id="sigOk">Valider la signature</button></div></div>
+      <img id="sigImg" alt="Signature du client" hidden>
+    </div>
+    <div class="card">
+      <h2>Suite</h2>
+      <div class="row"><button class="btn dark" id="toCmd">Passer en bon de commande</button><button class="btn" id="dup">Dupliquer</button><button class="btn" id="del">Supprimer</button></div>
+    </div>
+  </section>
+
+  <section id="vGrille" hidden>
+    <div class="card">
+      <h2>Grille tarifaire</h2>
+      <p class="muted" id="gInfo"></p>
+      <button class="btn pri large" id="gAdd">+ Ajouter un produit</button>
+      <div class="row"><button class="btn" id="gExp">Exporter vers Excel</button><button class="btn" id="gImp">Importer depuis Excel</button></div>
+      <p class="muted">Exportez, complétez dans Excel, enregistrez au format CSV, puis importez.</p>
+      <input id="gQ" type="search" placeholder="Filtrer les produits" aria-label="Filtrer les produits">
+      <div id="gList"></div>
+    </div>
+  </section>
+
+  <section id="vReglages" hidden>
+    <div id="vendeurs"></div>
+    <div class="card">
+      <h2>Logo et numérotation</h2>
+      <div class="row"><button class="btn" id="logoB">Choisir un logo</button><button class="btn" id="logoX">Retirer le logo</button></div>
+      <label for="rCode">Code de cet appareil (1 à 4 lettres ou chiffres)</label><input id="rCode" maxlength="4" autocapitalize="characters">
+      <p class="muted">Indispensable si vous êtes plusieurs : sans code différent sur chaque téléphone, deux devis porteront le même numéro.</p>
+    </div>
+    <div class="card">
+      <h2>Sauvegarde</h2>
+      <p class="muted" id="sauvInfo"></p>
+      <div class="row"><button class="btn pri" id="sauv">Sauvegarder tout</button><button class="btn" id="rest">Restaurer</button></div>
+      <p class="muted">Les données restent sur cet appareil. Supprimer l'application ou vider le navigateur les efface. Le fichier contient les données de vos clients : rangez-le en lieu sûr.</p>
+    </div>
+  </section>
+</main>
+<div class="bar" id="barEdit" hidden><button class="btn" id="save">Enregistrer</button><button class="btn pri" id="pdf">Créer le PDF</button></div>
+<div id="dlg"></div>
+<datalist id="cats"></datalist>
+<input type="file" id="fichier" hidden>
+<script src="calcul.js"></script>
+<script src="polices/polices-pdf.js"></script>
+<script src="pdf-moteur.js"></script>
+<script src="pdf-devis.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
