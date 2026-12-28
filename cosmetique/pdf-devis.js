@@ -80,7 +80,7 @@ globalThis.devisPDF = function (dv, ENT, logo) {
   y += 3;
   const section = (t, items) => { if (!items || !items.length) return; need(14); doc.text(M, y, t, { font: 'B', size: 8, color: ACC }); y += 4.8; items.forEach(i => para('• ' + i)); y += 3; };
   section('PRÉCISIONS', dv.precisions);
-  section('CONDITIONS', dv.conditions);
+  section('CONDITIONS', [...dv.conditions, ...(dv.retractation ? ['Droit de rétractation de quatorze jours : informations et formulaire en dernière page.'] : [])]);
 
   need(16 + T.echeancier.length * 6.2 + 42); // paiement et signatures restent sur la même page
   doc.text(M, y, 'PAIEMENT', { font: 'B', size: 8, color: ACC }); y += 2.5;
@@ -96,5 +96,24 @@ globalThis.devisPDF = function (dv, ENT, logo) {
   const s = dv.signature;
   if (s) { const r = Math.min((sw - 4) / s.w, 22 / s.h); doc.image('sig', s.jpg, s.w, s.h, xs + (sw - s.w * r) / 2, y + 1.5, s.w * r, s.h * r);
     doc.text(xs + 2, y + 26.5, `Signé à l'écran le ${s.quand}`, { size: 6.8, color: GR }); }
+  // Page de rétractation : information puis formulaire à découper
+  if (dv.retractation) {
+    page();
+    const L = PW - 2 * M, SZ = 8, H = 3.9, tel = [ENT.tel, ENT.email].filter(Boolean).join(', ');
+    const coord = [ENT.nom, ENT.adresse.replace(/\s*\n\s*/g, ', '), tel].filter(Boolean).join(', ');
+    doc.text(M, y, 'DROIT DE RÉTRACTATION', { font: 'B', size: 12, color: ACC }); y += 6.5;
+    ENT.retractationTexte.replaceAll('{coordonnees}', coord).split('\n').map(s => s.trim()).filter(Boolean).forEach(s => {
+      if (s[0] === '#') { need(14); y += 1; doc.text(M, y, s.replace(/^#+\s*/, ''), { font: 'B', size: 9 }); y += 4.6; return; }
+      doc.wrap(s, 'R', SZ, L).forEach(l => { need(H); doc.text(M, y, l, { size: SZ }); y += H; }); y += 1.4; });
+    const dest = doc.wrap(`À l'attention de ${coord} :`, 'R', SZ, L - 8), objet = doc.wrap(`Je/nous (*) vous notifie/notifions (*) par la présente ma/notre (*) rétractation du contrat portant sur la vente du bien (*) ci-dessous (${commande ? 'commande' : 'devis'} n° ${no}) :`, 'R', SZ, L - 8);
+    const champs = ['', 'Commandé le (*) / reçu le (*) :', 'Nom du (des) consommateur(s) :', 'Adresse du (des) consommateur(s) :', 'Signature du (des) consommateur(s) (uniquement si ce formulaire est envoyé sur papier) :', 'Date :'];
+    const hF = 21 + (dest.length + objet.length) * H + champs.length * 7.2;
+    y += 2; need(hF); doc.rect(M, y, L, hF, null, MU); y += 6;
+    doc.text(M + 4, y, 'MODÈLE DE FORMULAIRE DE RÉTRACTATION', { font: 'B', size: 9, color: ACC }); y += 4.6;
+    doc.text(M + 4, y, 'Veuillez compléter et renvoyer le présent formulaire uniquement si vous souhaitez vous rétracter du contrat.', { size: 7.5, color: GR }); y += 5;
+    dest.concat(objet).forEach(l => { doc.text(M + 4, y, l, { size: SZ }); y += H; }); y += 2.5;
+    champs.forEach(l => { doc.text(M + 4, y, l, { size: SZ }); doc.line(M + 4 + (l ? doc.width(l, 'R', SZ) / 72 * 25.4 + 2 : 0), y + 0.8, PW - M - 4, y + 0.8, MU, 0.4); y += 7.2; });
+    doc.text(M + 4, y - 1.5, '(*) Rayez la mention inutile.', { size: 7, color: GR });
+  }
   return doc.build();
 };

@@ -49,3 +49,7 @@ test('CSV : aller-retour, mise à jour, ajout, prix illisible', () => {
   assert.throws(() => C.importer(g, 'Désignation;Prix HT EUR\nx;1', id), /TTC/);
 });
 test('« Divers » est toujours en dernier', () => eq(['Divers', 'Zeste', 'Parfums', 'Ma catégorie'].sort(C.trierCategories), ['Parfums', 'Ma catégorie', 'Zeste', 'Divers']));
+test('rétractation : la cocher ou la décocher après signature change ce qui est signé', () => {
+  const d = dv({ client: {}, precisions: [], conditions: [] });
+  assert.notEqual(C.empreinte({ ...d, retractation: true }), C.empreinte({ ...d, retractation: false }));
+});

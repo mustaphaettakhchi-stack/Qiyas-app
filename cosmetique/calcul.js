@@ -5,6 +5,17 @@ globalThis.Calcul = (() => {
     FR: { pays: 'France', devise: 'EUR', tva: '20', prix: 'eur' },
     CH: { pays: 'Suisse', devise: 'CHF', tva: '8.1', prix: 'chf' },
   };
+  /* Information sur la rétractation : texte par défaut, modifiable dans les réglages. {coordonnees} = société, adresse, téléphone, e-mail */
+  const RETRACTATION = `Vous avez le droit de vous rétracter du présent contrat sans donner de motif dans un délai de quatorze jours.
+Le délai de rétractation expire quatorze jours après le jour où vous-même, ou un tiers autre que le transporteur et désigné par vous, prend physiquement possession du bien ou, si les biens d'une même commande sont livrés séparément, du dernier bien.
+Pour exercer le droit de rétractation, vous devez nous notifier ({coordonnees}) votre décision de rétractation du présent contrat au moyen d'une déclaration dénuée d'ambiguïté (par exemple, lettre envoyée par la poste ou courrier électronique). Vous pouvez utiliser le modèle de formulaire de rétractation ci-dessous, mais ce n'est pas obligatoire.
+Pour que le délai de rétractation soit respecté, il suffit que vous transmettiez votre communication relative à l'exercice du droit de rétractation avant l'expiration du délai de rétractation.
+# Effets de la rétractation
+En cas de rétractation de votre part du présent contrat, nous vous rembourserons tous les paiements reçus de vous, y compris les frais de livraison (à l'exception des frais supplémentaires découlant du fait que vous avez choisi, le cas échéant, un mode de livraison autre que le mode moins coûteux de livraison standard proposé par nous) sans retard excessif et, en tout état de cause, au plus tard quatorze jours à compter du jour où nous sommes informés de votre décision de rétractation du présent contrat.
+Nous procéderons au remboursement en utilisant le même moyen de paiement que celui que vous aurez utilisé pour la transaction initiale, sauf si vous convenez expressément d'un moyen différent ; en tout état de cause, ce remboursement n'occasionnera pas de frais pour vous. Nous pouvons différer le remboursement jusqu'à ce que nous ayons reçu le bien ou jusqu'à ce que vous ayez fourni une preuve d'expédition du bien, la date retenue étant celle du premier de ces faits.
+Vous devrez nous renvoyer ou nous rendre le bien sans retard excessif et, en tout état de cause, au plus tard quatorze jours après que vous nous aurez communiqué votre décision de rétractation. Vous devrez prendre en charge les frais directs de renvoi du bien. Votre responsabilité n'est engagée qu'à l'égard de la dépréciation du bien résultant de manipulations autres que celles nécessaires pour établir la nature, les caractéristiques et le bon fonctionnement de ce bien.
+# Exception
+Le droit de rétractation ne s'applique pas aux produits scellés que vous avez descellés après la livraison et qui ne peuvent être renvoyés pour des raisons d'hygiène ou de protection de la santé.`;
   const CATEGORIES = ['Soins du visage', 'Soins du corps', 'Soins des cheveux', 'Maquillage', 'Parfums', 'Hygiène', 'Accessoires', 'Coffrets'];
 
   // « 1 234,50 », « 1'234.50 », « 12 » → nombre ; tout le reste (vide, négatif, 3 décimales) → null
@@ -104,7 +115,7 @@ globalThis.Calcul = (() => {
 
   // ce que le client signe : si cela change, la signature ne vaut plus
   const empreinte = d => JSON.stringify([d.vendeur, d.devise, d.date, d.client, d.lignes.map(l => [l.ref, l.designation, l.contenance, String(l.q), String(l.pu), String(l.remise || '')]),
-    String(d.remise || ''), String(d.tva), d.mentionTva || '', String(d.acompte), String(d.validite), d.precisions, d.conditions]);
+    String(d.remise || ''), String(d.tva), d.mentionTva || '', String(d.acompte), String(d.validite), d.precisions, d.conditions, ...(d.retractation === undefined ? [] : [d.retractation])]);
 
   /* Grille : échange avec Excel (CSV, point-virgule) */
   const COLS = [['id', 'ID (ne pas modifier)'], ['ref', 'Référence'], ['categorie', 'Catégorie'], ['designation', 'Désignation'], ['contenance', 'Contenance'], ['eur', 'Prix TTC EUR'], ['chf', 'Prix TTC CHF']];
@@ -148,5 +159,5 @@ globalThis.Calcul = (() => {
     return { grille: res, bilan };
   }
 
-  return { VENDEURS, CATEGORIES, num, qte, pct, r2, nombre, saisie, montant, taux, trierCategories, calcule, lettres, jma, echeance, numero, changerVendeur, empreinte, versCSV, lireCSV, importer };
+  return { VENDEURS, RETRACTATION, CATEGORIES, num, qte, pct, r2, nombre, saisie, montant, taux, trierCategories, calcule, lettres, jma, echeance, numero, changerVendeur, empreinte, versCSV, lireCSV, importer };
 })();

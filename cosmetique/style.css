@@ -55,3 +55,4 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
 .dlg{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:9}
 .dlg>div{background:var(--card);border-radius:16px 16px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));max-width:720px;width:100%;max-height:92vh;overflow:auto}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--dark);color:var(--cream);border:1px solid var(--mut);padding:10px 16px;border-radius:10px;font-size:14px;z-index:10;width:max-content;max-width:90vw}
+.chk{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);margin-top:14px}.chk input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--acc)}

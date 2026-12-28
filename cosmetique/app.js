@@ -16,7 +16,9 @@ const ecrire = (k, v) => tx(['config'], t => t.objectStore('config').put(v, k));
 
 /* ---------- état ---------- */
 const VIDE = { nom: '', activite: '', adresse: '', tel: '', email: '', site: '', identifiants: '', mentionTva: '', validite: '30', acompte: '100', conditions: '' };
-const reglagesDefaut = () => ({ vendeurs: Object.fromEntries(Object.entries(C.VENDEURS).map(([k, v]) => [k, { ...VIDE, tva: v.tva }])), logo: null, code: '', compteurs: {}, sauvegarde: null, dernier: 'FR' });
+const reglagesDefaut = () => ({ vendeurs: Object.fromEntries(Object.entries(C.VENDEURS).map(([k, v]) => [k, { ...VIDE, tva: v.tva, retractation: k === 'FR', retractationTexte: C.RETRACTATION }])), logo: null, code: '', compteurs: {}, sauvegarde: null, dernier: 'FR' });
+// complète des réglages plus anciens avec les champs ajoutés depuis
+const completer = r => { const d = reglagesDefaut(), o = { ...d, ...r }; o.vendeurs = Object.fromEntries(Object.keys(d.vendeurs).map(k => [k, { ...d.vendeurs[k], ...r?.vendeurs?.[k] }])); return o; };
 let reglages = reglagesDefaut(), grille = [], liste = [], cur = null, dirty = false;
 
 const toast = m => { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = m; document.body.append(d); setTimeout(() => d.remove(), 4500); };
@@ -80,7 +82,7 @@ $('newDevis').onclick = () => {
   const vendeur = reglages.dernier, s = reglages.vendeurs[vendeur];
   ouvrir({ id: null, statut: 'devis', vendeur, devise: C.VENDEURS[vendeur].devise, date: aujourdhui(), client: { nom: '', tel: '', email: '', adresse: '' }, lignes: [], remise: '', notes: '', precisions: [], ...conditionsDe(s), signature: null });
 };
-const conditionsDe = s => ({ tva: s.tva, mentionTva: s.mentionTva, acompte: s.acompte, validite: s.validite, conditions: lignesDe(s.conditions) });
+const conditionsDe = s => ({ tva: s.tva, mentionTva: s.mentionTva, acompte: s.acompte, validite: s.validite, retractation: s.retractation, conditions: lignesDe(s.conditions) });
 function ouvrir(d) { cur = structuredClone(d); dirty = false; remplir(); $('picker').hidden = true; show('edit'); rendreSignature(); requestAnimationFrame(() => $('lignes').querySelectorAll('textarea').forEach(ajuster)); }
 function remplir() {
   const cmd = cur.statut === 'commande';
@@ -93,12 +95,14 @@ function remplir() {
   $('vend').value = cur.vendeur;
   for (const [id, k] of [['cNom', 'nom'], ['cTel', 'tel'], ['cMail', 'email'], ['cAdr', 'adresse']]) $(id).value = cur.client[k];
   for (const [id, k] of [['notes', 'notes'], ['fRem', 'remise'], ['fTva', 'tva'], ['fAc', 'acompte'], ['fVal', 'validite'], ['fMen', 'mentionTva']]) $(id).value = cur[k];
+  $('fRet').checked = !!cur.retractation;
   $('fPre').value = cur.precisions.join('\n'); $('fCond').value = cur.conditions.join('\n');
   rendreLignes();
 }
 function lireFormulaire() {
   cur.client = { nom: $('cNom').value.trim(), tel: $('cTel').value.trim(), email: $('cMail').value.trim(), adresse: $('cAdr').value.trim() };
   for (const [id, k] of [['fRem', 'remise'], ['fTva', 'tva'], ['fAc', 'acompte'], ['fVal', 'validite'], ['fMen', 'mentionTva']]) cur[k] = $(id).value.trim();
+  if (cur.retractation !== undefined || $('fRet').checked) cur.retractation = $('fRet').checked;
   cur.notes = $('notes').value; cur.precisions = lignesDe($('fPre').value); cur.conditions = lignesDe($('fCond').value);
 }
 function modifie() {
@@ -111,6 +115,7 @@ function modifie() {
   rendreTotaux();
 }
 for (const id of ['cNom', 'cTel', 'cMail', 'cAdr', 'notes', 'fRem', 'fTva', 'fAc', 'fVal', 'fMen', 'fPre', 'fCond']) $(id).addEventListener('input', modifie);
+$('fRet').addEventListener('change', modifie);
 $('vend').onchange = async () => {
   const v = $('vend').value;
   if (cur.lignes.length && !(await confirmer(`Changer de société fait passer le devis en ${C.VENDEURS[v].devise} et reprend sa TVA et ses conditions. Les prix seront repris de la grille ; ceux saisis à la main seront vidés.`, 'Changer'))) { $('vend').value = cur.vendeur; return; }
@@ -203,7 +208,7 @@ $('sigOk').onclick = async () => {
 function complet() {
   if (cur.statut !== 'commande') lireFormulaire();
   const T = C.calcule(cur), v = cur.vendeurFige || reglages.vendeurs[cur.vendeur];
-  const err = !v.nom.trim() ? ['Renseignez d\'abord le nom de cette société dans Réglages.'] : !cur.client.nom ? ['Indiquez le nom du client.', 'cNom'] : !cur.lignes.length ? ['Ajoutez au moins un produit.', 'addP']
+  const err = !v.nom.trim() ? ['Renseignez d\'abord le nom de cette société dans Réglages.'] : cur.retractation && !(v.adresse.trim() && v.email.trim()) ? ['Page de rétractation : renseignez l\'adresse et l\'e-mail de la société dans Réglages.'] : !cur.client.nom ? ['Indiquez le nom du client.', 'cNom'] : !cur.lignes.length ? ['Ajoutez au moins un produit.', 'addP']
     : T.erreurs.length ? ['Complétez les cases jaunes (quantité ou prix).', 'lignes'] : !T.tauxOk || C.qte(cur.validite) == null ? ['Vérifiez la remise, la TVA, le paiement et la validité.', 'fRem'] : null;
   if (err) { toast(err[0]); if (err[1]) $(err[1]).scrollIntoView({ block: 'center' }); return false; }
   return true;
@@ -302,10 +307,13 @@ const CHAMPS = [['nom', 'Nom de la société'], ['activite', 'Activité ou sloga
 const IDENT = { FR: 'Identifiants légaux (forme, capital, SIREN, RCS, n° TVA)', CH: 'Identifiants légaux (IDE, n° TVA, registre du commerce)' };
 function rendreReglages() {
   $('vendeurs').innerHTML = Object.entries(C.VENDEURS).map(([k, v]) => `<div class="card" data-v="${k}"><h2>Société ${v.pays} (${v.devise})</h2>` + CHAMPS.map(([c, l, long]) => { const id = `r${k}${c}`, val = esc(reglages.vendeurs[k][c]);
-    return `<label for="${id}">${esc(l || IDENT[k])}</label>` + (long ? `<textarea id="${id}" data-c="${c}" class="court">${val}</textarea>` : `<input id="${id}" data-c="${c}" value="${val}">`); }).join('') + '</div>').join('');
+    return `<label for="${id}">${esc(l || IDENT[k])}</label>` + (long ? `<textarea id="${id}" data-c="${c}" class="court">${val}</textarea>` : `<input id="${id}" data-c="${c}" value="${val}">`); }).join('')
+    + `<label class="chk"><input type="checkbox" data-ret id="r${k}ret" ${reglages.vendeurs[k].retractation ? 'checked' : ''}> Joindre la page de rétractation aux nouveaux devis</label>
+    <label for="r${k}rtx">Texte de rétractation (à faire valider ; « # » devant un titre)</label><textarea id="r${k}rtx" data-c="retractationTexte">${esc(reglages.vendeurs[k].retractationTexte)}</textarea>` + '</div>').join('');
+  $('vendeurs').querySelectorAll('[data-ret]').forEach(el => el.onchange = () => { reglages.vendeurs[el.closest('[data-v]').dataset.v].retractation = el.checked; garderReglages(); });
   $('vendeurs').querySelectorAll('[data-c]').forEach(el => el.addEventListener('change', () => {
     const c = el.dataset.c, val = el.value.trim();
-    const ok = c === 'tva' ? C.num(val) != null && C.num(val) <= 100 : c === 'acompte' ? C.pct(val) != null : c === 'validite' ? C.qte(val) != null : true;
+    const ok = c === 'tva' ? C.num(val) != null && C.num(val) <= 100 : c === 'acompte' ? C.pct(val) != null : c === 'validite' ? C.qte(val) != null : c === 'retractationTexte' ? !!val : true;
     el.classList.toggle('miss', !ok); if (!ok) { toast('Valeur non valide, non enregistrée.'); return; }
     reglages.vendeurs[el.closest('[data-v]').dataset.v][c] = val; garderReglages(); rendreMarque(); }));
   $('rCode').value = reglages.code; $('logoX').hidden = !reglages.logo;
@@ -332,7 +340,7 @@ $('rest').onclick = () => choisir('.json,application/json', async f => {
   if (d?.app === 'devis-cosmetiques' && d.v === 1) { toast('Sauvegarde de la première version, avec des prix HT : elle ne peut pas être reprise en TTC.'); return; }
   if (!valide) { toast("Ce fichier n'est pas une sauvegarde de cette application."); return; }
   if (!(await confirmer(`Remplacer TOUT le contenu de cet appareil (${liste.length} devis, ${grille.length} produits) par la sauvegarde (${d.devis.length} devis, ${d.grille.length} produits) ?`, 'Remplacer'))) return;
-  const r = { ...reglagesDefaut(), ...d.reglages }, compteurs = { ...r.compteurs };
+  const r = completer(d.reglages), compteurs = { ...r.compteurs };
   // une ancienne sauvegarde ne doit pas faire réattribuer un numéro déjà donné
   for (const [k, n] of Object.entries(reglages.compteurs)) compteurs[k] = Math.max(n, compteurs[k] || 0);
   r.compteurs = compteurs;
@@ -343,7 +351,7 @@ $('rest').onclick = () => choisir('.json,application/json', async f => {
 /* ---------- démarrage ---------- */
 (async () => {
   try {
-    reglages = { ...reglagesDefaut(), ...(await lire('reglages')) }; grille = (await lire('grille')) || [];
+    reglages = completer(await lire('reglages')); grille = (await lire('grille')) || [];
     liste = (await tx(['devis'], t => t.objectStore('devis').getAll())) || [];
     navigator.storage?.persist?.().catch(() => {});
   } catch (e) { console.error(e); toast('Stockage indisponible : quittez la navigation privée.'); }
