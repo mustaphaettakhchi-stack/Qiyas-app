@@ -22,6 +22,7 @@ Gardez toujours la même adresse : les données y sont attachées.
 - Les prix sont **TTC** (vente aux particuliers), un en EUR et un en CHF. La TVA est extraite du total : changer le taux ne change pas le prix payé. Aucune conversion n'est faite. Un prix manquant bloque le PDF.
 - Un devis a une seule société et une seule devise. Changer de société reprend les prix de la grille et vide les prix saisis à la main.
 - Modifier un devis signé retire la signature. Un bon de commande est verrouillé.
+- Vente à distance : envoyer le PDF, demander l'accord par WhatsApp, enregistrer la réponse écrite, passer en bon de commande, puis renvoyer ce PDF au client. Modifier le devis retire l'accord. L'application n'archive pas le message du client.
 - La page de rétractation est jointe au PDF, avec un formulaire. Elle se règle par société et par devis. Le texte par défaut, modifiable dans les réglages, doit être validé par un juriste.
 - L'application ne fait pas de factures.
 

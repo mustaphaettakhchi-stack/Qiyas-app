@@ -76,6 +76,12 @@
       <div id="sigZone"><canvas id="sig" aria-label="Zone de signature"></canvas>
       <div class="row"><button class="btn" id="sigClear">Effacer</button><button class="btn pri" id="sigOk">Valider la signature</button></div></div>
       <img id="sigImg" alt="Signature du client" hidden>
+      <div id="accZone"><h3>Ou accord à distance</h3>
+        <p class="muted">1. Créez le PDF et partagez-le au client. 2. Demandez-lui une réponse écrite. 3. Enregistrez son accord ici. Un accord donné seulement au téléphone ne laisse aucune preuve.</p>
+        <button class="btn large" id="waB">Demander l'accord par WhatsApp</button>
+        <div class="grid2"><div><label for="accC">Accord écrit reçu par</label><select id="accC"><option>WhatsApp</option><option>e-mail</option><option>SMS</option><option>courrier</option></select></div><div><label for="accD">Reçu le</label><input id="accD" type="date"></div></div>
+        <button class="btn pri large" id="accOk">Enregistrer l'accord</button></div>
+      <button class="btn" id="accX" hidden>Retirer cet accord</button>
     </div>
     <div class="card">
       <h2>Suite</h2>

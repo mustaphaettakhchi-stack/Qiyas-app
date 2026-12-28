@@ -96,6 +96,7 @@ globalThis.devisPDF = function (dv, ENT, logo) {
   const s = dv.signature;
   if (s) { const r = Math.min((sw - 4) / s.w, 22 / s.h); doc.image('sig', s.jpg, s.w, s.h, xs + (sw - s.w * r) / 2, y + 1.5, s.w * r, s.h * r);
     doc.text(xs + 2, y + 26.5, `Signé à l'écran le ${s.quand}`, { size: 6.8, color: GR }); }
+  else if (dv.accord) { doc.text(xs + 3, y + 7, 'Accord écrit du client', { font: 'B', size: 9 }); doc.text(xs + 3, y + 12, `reçu par ${dv.accord.canal} le ${dv.accord.date}`, { size: 9 }); doc.text(xs + 3, y + 17, `sur le document n° ${dv.accord.no}`, { size: 9 }); }
   // Page de rétractation : information puis formulaire à découper
   if (dv.retractation) {
     page();

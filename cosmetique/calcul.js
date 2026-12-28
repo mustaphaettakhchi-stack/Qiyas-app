@@ -95,6 +95,13 @@ Le droit de rétractation ne s'applique pas aux produits scellés que vous avez 
     return t[0].toUpperCase() + t.slice(1);
   }
 
+  // numéro au format international pour WhatsApp ; un numéro national prend l'indicatif du pays de la société
+  function telWhatsApp(tel, vendeur) {
+    let s = String(tel || '').replace(/\(0\)/g, '').replace(/[\s\u00a0\u202f.\-\/()]/g, '');
+    if (/^\+/.test(s)) s = s.slice(1); else if (/^00/.test(s)) s = s.slice(2); else if (/^0/.test(s)) s = (vendeur === 'CH' ? '41' : '33') + s.slice(1); else return null;
+    return /^[1-9]\d{7,14}$/.test(s) ? s : null;
+  }
+
   /* Dates JJ/MM/AAAA et numéros */
   const jma = d => [d.getDate(), d.getMonth() + 1, d.getFullYear()].map(n => String(n).padStart(2, '0')).join('/');
   function echeance(date, jours) { const [j, m, a] = date.split('/').map(Number); return jma(new Date(a, m - 1, j + (qte(jours) || 30))); }
@@ -159,5 +166,5 @@ Le droit de rétractation ne s'applique pas aux produits scellés que vous avez 
     return { grille: res, bilan };
   }
 
-  return { VENDEURS, RETRACTATION, CATEGORIES, num, qte, pct, r2, nombre, saisie, montant, taux, trierCategories, calcule, lettres, jma, echeance, numero, changerVendeur, empreinte, versCSV, lireCSV, importer };
+  return { VENDEURS, RETRACTATION, CATEGORIES, num, qte, pct, r2, nombre, saisie, montant, taux, trierCategories, calcule, lettres, telWhatsApp, jma, echeance, numero, changerVendeur, empreinte, versCSV, lireCSV, importer };
 })();

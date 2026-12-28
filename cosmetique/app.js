@@ -67,7 +67,7 @@ function rendreListe() {
   const r = liste.filter(d => !q || [d.numero, d.cmdNumero, d.client.nom].join(' ').toLowerCase().includes(q));
   $('list').innerHTML = r.map(d => { const cmd = d.statut === 'commande';
     return `<button class="list-item" data-id="${esc(d.id)}"><span><b>${esc(d.client.nom || 'Client à préciser')}</b><br><span class="muted">${esc(cmd ? d.cmdNumero : d.numero)}<br>${esc(cmd ? d.cmdDate : d.date)}</span></span>
-    <span class="r"><span class="badge ${cmd ? 'def' : ''}">${cmd ? 'Commande' : d.signature ? 'Devis signé' : 'Devis'}</span><br><b>${esc(C.montant(C.calcule(d).ttc, d.devise))}</b></span></button>`; }).join('')
+    <span class="r"><span class="badge ${cmd ? 'def' : ''}">${cmd ? 'Commande' : d.signature || d.accord ? 'Devis accepté' : 'Devis'}</span><br><b>${esc(C.montant(C.calcule(d).ttc, d.devise))}</b></span></button>`; }).join('')
     || `<p class="muted">${q ? 'Aucun résultat.' : 'Aucun devis pour le moment.'}</p>`;
   $('list').querySelectorAll('button').forEach(b => b.onclick = () => ouvrir(liste.find(d => d.id === b.dataset.id)));
   const depuis = reglages.sauvegarde ? Math.floor((Date.now() - reglages.sauvegarde) / 864e5) : null;
@@ -80,7 +80,7 @@ $('lQ').oninput = rendreListe;
 /* ---------- devis ---------- */
 $('newDevis').onclick = () => {
   const vendeur = reglages.dernier, s = reglages.vendeurs[vendeur];
-  ouvrir({ id: null, statut: 'devis', vendeur, devise: C.VENDEURS[vendeur].devise, date: aujourdhui(), client: { nom: '', tel: '', email: '', adresse: '' }, lignes: [], remise: '', notes: '', precisions: [], ...conditionsDe(s), signature: null });
+  ouvrir({ id: null, statut: 'devis', vendeur, devise: C.VENDEURS[vendeur].devise, date: aujourdhui(), client: { nom: '', tel: '', email: '', adresse: '' }, lignes: [], remise: '', notes: '', precisions: [], ...conditionsDe(s), signature: null, accord: null });
 };
 const conditionsDe = s => ({ tva: s.tva, mentionTva: s.mentionTva, acompte: s.acompte, validite: s.validite, retractation: s.retractation, conditions: lignesDe(s.conditions) });
 function ouvrir(d) { cur = structuredClone(d); dirty = false; remplir(); $('picker').hidden = true; show('edit'); rendreSignature(); requestAnimationFrame(() => $('lignes').querySelectorAll('textarea').forEach(ajuster)); }
@@ -111,6 +111,9 @@ function modifie() {
   if (cur.signature && cur.signature.empreinte !== C.empreinte(cur)) {
     cur.signature = null; rendreSignature();
     toast(cur.id ? "Signature retirée : le devis a changé. Quittez sans enregistrer pour garder la version signée." : 'Signature retirée : le devis a changé.');
+  }
+  if (cur.accord && cur.accord.empreinte !== C.empreinte(cur)) {
+    cur.accord = null; rendreSignature(); toast('Accord du client retiré : le devis a changé. Quittez sans enregistrer pour garder la version acceptée.');
   }
   rendreTotaux();
 }
@@ -185,9 +188,10 @@ const cv = $('sig'); let ctx, trace = false, encre = false;
 function viderSignature() { const r = cv.getBoundingClientRect(); cv.width = r.width * 2; cv.height = r.height * 2; ctx = cv.getContext('2d'); ctx.scale(2, 2);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, r.width, r.height); ctx.lineWidth = 2.4; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#15110E'; encre = false; }
 function rendreSignature() {
-  const s = cur.signature; $('sigZone').hidden = !!s; $('sigImg').hidden = !s;
-  $('sigState').textContent = s ? `Signé à l'écran le ${s.quand}.` : 'Le client signe avec le doigt une fois le devis complet.';
-  if (s) $('sigImg').src = 'data:image/jpeg;base64,' + s.jpg; else viderSignature();
+  const s = cur.signature, a = cur.accord; $('sigZone').hidden = $('accZone').hidden = !!(s || a); $('accX').hidden = !a || cur.statut === 'commande';
+  $('accD').value = $('accD').max = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10); $('sigImg').hidden = !s;
+  $('sigState').textContent = s ? `Signé à l'écran le ${s.quand}.` : a ? `Accord écrit reçu par ${a.canal} le ${a.date}. Conservez le message du client.` : 'En face à face, le client signe avec le doigt une fois le devis complet.';
+  if (s) $('sigImg').src = 'data:image/jpeg;base64,' + s.jpg; else if (!a) viderSignature();
 }
 const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 cv.addEventListener('pointerdown', e => { trace = true; cv.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(...pt(e)); });
@@ -202,6 +206,29 @@ $('sigOk').onclick = async () => {
   cur.signature = { jpg: o.toDataURL('image/jpeg', 0.75).split(',')[1], w: o.width, h: o.height, quand: `${C.jma(d)} à ${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`, empreinte: C.empreinte(cur) };
   rendreSignature(); if (await enregistrer()) toast('Signature enregistrée.');
 };
+
+/* ---------- accord à distance ---------- */
+$('waB').onclick = () => {
+  if (!complet()) return;
+  if (dirty || !cur.id) { toast("Créez d'abord le PDF et envoyez-le au client."); return; }
+  const tel = C.telWhatsApp(cur.client.tel, cur.vendeur);
+  if (!tel) { toast('Numéro du client absent ou incomplet : utilisez par exemple +33 6 12 34 56 78.'); $('cTel').scrollIntoView({ block: 'center' }); return; }
+  const cmd = cur.statut === 'commande', no = cur.cmdNumero || cur.numero, v = cur.vendeurFige || reglages.vendeurs[cur.vendeur];
+  const texte = `Bonjour ${cur.client.nom},\n\nVoici ${cmd ? 'votre bon de commande' : 'votre devis'} n° ${no}, d'un montant de ${C.montant(C.calcule(cur).ttc, cur.devise)} TTC${cmd ? '' : `, valable jusqu'au ${C.echeance(cur.date, cur.validite)}`}. Le PDF vous est envoyé dans cette conversation.`
+    + (cur.retractation ? '\nVos informations sur le droit de rétractation de 14 jours figurent en dernière page.' : '')
+    + `\n\nPour confirmer, merci de répondre :\n« Bon pour accord, ${no}, commande avec obligation de paiement »\n\n${v.nom}`;
+  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texte)}`, '_blank', 'noopener');
+};
+$('accOk').onclick = async () => {
+  if (!complet()) return;
+  if (dirty || !cur.numero) { toast("Le client doit accepter un devis déjà envoyé : créez d'abord le PDF."); return; }
+  const d = $('accD').value, iso = cur.date.split('/').reverse().join('-');
+  if (!d || d > $('accD').max || d < iso) { toast(`Date non valide : entre le ${cur.date} et aujourd'hui.`); return; }
+  cur.accord = { canal: $('accC').value, date: d.split('-').reverse().join('/'), no: cur.cmdNumero || cur.numero, empreinte: C.empreinte(cur) };
+  if (await enregistrer()) toast('Accord enregistré.'); else cur.accord = null;
+  rendreSignature();
+};
+$('accX').onclick = async () => { if (!(await confirmer("Retirer l'accord enregistré ?", 'Retirer'))) return; const a = cur.accord; cur.accord = null; if (!(await enregistrer())) cur.accord = a; rendreSignature(); };
 
 /* ---------- enregistrement, PDF, commande ---------- */
 // contrôles communs avant signature, PDF ou commande
@@ -242,17 +269,17 @@ $('pdf').onclick = seul(async () => {
 });
 $('toCmd').onclick = seul(async () => {
   if (!complet()) return;
-  if (!(await confirmer((cur.signature ? '' : 'Le client n\'a pas signé ce devis. ') + 'Passer en bon de commande ? Le contenu sera verrouillé.', 'Passer en commande'))) return;
+  if (!(await confirmer((cur.signature || cur.accord ? '' : 'Aucun accord du client n\'est enregistré. ') + 'Passer en bon de commande ? Le contenu sera verrouillé.', 'Passer en commande'))) return;
   const avant = structuredClone(cur);
   Object.assign(cur, { statut: 'commande', cmdDate: aujourdhui(), vendeurFige: { ...reglages.vendeurs[cur.vendeur] } });
   if (!(await enregistrer())) { cur = avant; return; }
-  remplir(); $('picker').hidden = true; window.scrollTo(0, 0); toast(`Bon de commande ${cur.cmdNumero} créé.`);
+  remplir(); rendreSignature(); $('picker').hidden = true; window.scrollTo(0, 0); toast(`Bon de commande ${cur.cmdNumero} créé.`);
 });
 $('dup').onclick = async () => {
   if (!(await quitter())) return;
   const d = structuredClone(liste.find(x => x.id === cur.id)); if (!d) { toast('Enregistrez d\'abord ce devis.'); dirty = true; return; }
   for (const k of ['numero', 'cmdNumero', 'cmdDate', 'vendeurFige']) delete d[k];
-  ouvrir({ ...d, id: null, statut: 'devis', date: aujourdhui(), signature: null }); dirty = true; toast('Copie ouverte. Vérifiez les prix : ils viennent de l\'ancien devis.');
+  ouvrir({ ...d, id: null, statut: 'devis', date: aujourdhui(), signature: null, accord: null }); dirty = true; toast('Copie ouverte. Vérifiez les prix : ils viennent de l\'ancien devis.');
 };
 $('del').onclick = async () => {
   if (!(await confirmer(`Supprimer définitivement ${cur.cmdNumero || cur.numero || 'ce devis'} ?`, 'Supprimer'))) return;

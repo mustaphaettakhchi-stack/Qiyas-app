@@ -53,3 +53,7 @@ test('rétractation : la cocher ou la décocher après signature change ce qui e
   const d = dv({ client: {}, precisions: [], conditions: [] });
   assert.notEqual(C.empreinte({ ...d, retractation: true }), C.empreinte({ ...d, retractation: false }));
 });
+test('numéro WhatsApp', () => {
+  eq([['06 12 34 56 78', 'FR'], ['079 123 45 67', 'CH'], ['+41 (0)79 123 45 67', 'FR'], ['0033 6.12.34.56.78', 'CH'], ['612345678', 'FR'], ['', 'FR'], ['06', 'FR']].map(a => C.telWhatsApp(...a)),
+    ['33612345678', '41791234567', '41791234567', '33612345678', null, null, null]);
+});
