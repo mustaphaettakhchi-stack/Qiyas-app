@@ -45,8 +45,9 @@ globalThis.Calcul = (() => {
     const brut = r2(cats.reduce((a, c) => a + c.st, 0));
     const remGlob = pct(dv.remise), tauxTva = num(dv.tva);
     const tvaOk = tauxTva != null && tauxTva <= 100, acOk = pct(dv.acompte) != null;
-    const remise = r2(brut * (remGlob || 0) / 100), ht = r2(brut - remise);
-    const tva = r2(ht * (tvaOk ? tauxTva : 0) / 100), ttc = r2(ht + tva);
+    // les prix sont TTC : la TVA est extraite du total, elle ne s'y ajoute pas
+    const remise = r2(brut * (remGlob || 0) / 100), ttc = r2(brut - remise);
+    const ht = r2(ttc / (1 + (tvaOk ? tauxTva : 0) / 100)), tva = r2(ttc - ht);
     const ac = pct(dv.acompte) || 0, mtAc = r2(ttc * ac / 100);
     const echeancier = ac >= 100 ? [['Paiement à la commande', 100, ttc]]
       : ac <= 0 ? [['Paiement à la livraison', 100, ttc]]
@@ -106,7 +107,7 @@ globalThis.Calcul = (() => {
     String(d.remise || ''), String(d.tva), d.mentionTva || '', String(d.acompte), String(d.validite), d.precisions, d.conditions]);
 
   /* Grille : échange avec Excel (CSV, point-virgule) */
-  const COLS = [['id', 'ID (ne pas modifier)'], ['ref', 'Référence'], ['categorie', 'Catégorie'], ['designation', 'Désignation'], ['contenance', 'Contenance'], ['eur', 'Prix HT EUR'], ['chf', 'Prix HT CHF']];
+  const COLS = [['id', 'ID (ne pas modifier)'], ['ref', 'Référence'], ['categorie', 'Catégorie'], ['designation', 'Désignation'], ['contenance', 'Contenance'], ['eur', 'Prix TTC EUR'], ['chf', 'Prix TTC CHF']];
   function versCSV(grille) {
     const c = v => { const s = String(v ?? ''); return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     return '\ufeff' + [COLS.map(x => x[1]), ...grille.map(g => COLS.map(([k]) => (k === 'eur' || k === 'chf') && g[k] != null ? g[k].toFixed(2).replace('.', ',') : g[k]))]
@@ -132,6 +133,7 @@ globalThis.Calcul = (() => {
     const ix = { id: col(/^id\b/), ref: col(/^ref/), categorie: col(/^categorie/), designation: col(/^(designation|produit|nom)/), contenance: col(/^contenance/), eur: col(/eur|€/), chf: col(/chf|franc/) };
     if (ix.designation < 0) throw new Error('Colonne « Désignation » introuvable.');
     if (ix.eur < 0 && ix.chf < 0) throw new Error('Aucune colonne de prix (EUR ou CHF) trouvée.');
+    if ([ix.eur, ix.chf].some(i => i >= 0 && /\bht\b|hors tax/.test(t[i]))) throw new Error('Ce fichier contient des prix HT. Mettez des prix TTC et renommez les colonnes « Prix TTC ».');
     const res = grille.map(g => ({ ...g })), bilan = { ajoutes: 0, modifies: 0, illisibles: [], ignorees: 0 };
     lignes.forEach((r, n) => {
       const v = k => ix[k] < 0 ? undefined : (r[ix[k]] ?? '');

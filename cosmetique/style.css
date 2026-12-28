@@ -1,16 +1,16 @@
 @font-face{font-family:Poppins;font-weight:400;src:url(polices/poppins-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Poppins;font-weight:600;src:url(polices/poppins-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:Poppins;font-weight:700;src:url(polices/poppins-latin-700-normal.woff2) format("woff2")}
-:root{color-scheme:light dark;--bg:#F7F2F4;--card:#fff;--ink:#2A1A22;--mut:#75636B;--line:#E9DDE1;--acc:#A63A5B;--onacc:#fff;--dark:#2A1A22;--cream:#FBF3F5;--clair:#F0A9BC;--warn:#FFF2A8;--tint:#FBEBEF}
-@media(prefers-color-scheme:dark){:root{--bg:#140D11;--card:#21171C;--ink:#FBF3F5;--mut:#C9B4BC;--line:#3A2A32;--acc:#F0A9BC;--onacc:#2A1A22;--warn:#4A3B0B;--tint:#33212A}}
+:root{color-scheme:light dark;--bg:#F5EEE5;--card:#FFFDFA;--ink:#14100D;--mut:#6B5C50;--line:#E3D5C5;--acc:#7A4E2D;--onacc:#fff;--dark:#14100D;--cream:#F7EFE6;--clair:#D9B99B;--warn:#FFF2A8;--tint:#EFE2D3}
+@media(prefers-color-scheme:dark){:root{--bg:#0F0C0A;--card:#1C1713;--ink:#F7EFE6;--mut:#BFAE9E;--line:#3B3028;--acc:#D9B99B;--onacc:#14100D;--warn:#4A3B0B;--tint:#2E241C}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-header{background:var(--dark);color:var(--cream);padding:calc(12px + env(safe-area-inset-top)) 16px 0;border-bottom:3px solid #A63A5B;position:sticky;top:0;z-index:5}
+header{background:var(--dark);color:var(--cream);padding:calc(12px + env(safe-area-inset-top)) 16px 0;border-bottom:3px solid #7A4E2D;position:sticky;top:0;z-index:5}
 .brand{display:flex;align-items:center;gap:12px}.brand img{width:44px;height:44px;border-radius:12px;object-fit:contain;background:#fff}
-.brand b{font-size:18px;display:block;line-height:1.2}.brand small{color:#C9B4BC;font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand b{font-size:18px;display:block;line-height:1.2}.brand small{color:#BFAE9E;font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 nav{display:flex;gap:4px;margin-top:10px}
-nav button{flex:1;background:none;border:0;color:#C9B4BC;font:600 15px Poppins,sans-serif;padding:10px 4px;border-bottom:3px solid transparent;margin-bottom:-3px;min-height:44px;cursor:pointer}
+nav button{flex:1;background:none;border:0;color:#BFAE9E;font:600 15px Poppins,sans-serif;padding:10px 4px;border-bottom:3px solid transparent;margin-bottom:-3px;min-height:44px;cursor:pointer}
 nav button.on{color:var(--clair);border-color:var(--clair)}
 main{max-width:720px;margin:0 auto;padding:16px}
 fieldset{border:0;margin:0;padding:0}
@@ -37,10 +37,10 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
 .tot-card{background:var(--dark);color:var(--cream);border-radius:14px;padding:16px;margin-bottom:14px}
 .tot-card .l{display:flex;justify-content:space-between;gap:8px;font-size:15px;padding:2px 0}
 .tot-card .big{font-size:clamp(26px,8vw,38px);font-weight:700;color:var(--clair);line-height:1.2;margin-top:6px}
-.tot-card small{color:#C9B4BC}.ech{font-size:14px;margin-top:10px;border-top:1px solid #4d3541;padding-top:8px}
+.tot-card small{color:#BFAE9E}.ech{font-size:14px;margin-top:10px;border-top:1px solid #4A3B2F;padding-top:8px}
 .list-item{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px;font:15px Poppins,sans-serif;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
 .list-item .r{text-align:right;flex:none}
-.badge{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--tint);color:var(--acc);white-space:nowrap}.badge.def{background:#1f6b3a;color:#fff}
+.badge{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--tint);color:var(--acc);white-space:nowrap}.badge.def{background:var(--ink);color:var(--bg)}
 .muted{color:var(--mut);font-size:14px}
 .note{background:var(--tint);border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:6}

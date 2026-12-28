@@ -12,10 +12,10 @@ test('lecture des nombres', () => {
 });
 test('remises, TVA, total', () => {
   const T = C.calcule(dv({ remise: '5', lignes: [L(3, 19.9, '10'), L('2', '45,00')] }));
-  // 53,73 + 90 = 143,73 ; remise 7,19 ; HT 136,54 ; TVA 27,31 ; TTC 163,85
-  eq([T.brut, T.remise, T.ht, T.tva, T.ttc], [143.73, 7.19, 136.54, 27.31, 163.85]);
+  // 53,73 + 90 = 143,73 ; remise 7,19 ; TTC 136,54 ; HT 136,54 / 1,2 = 113,78 ; TVA 22,76
+  eq([T.brut, T.remise, T.ht, T.tva, T.ttc], [143.73, 7.19, 113.78, 22.76, 136.54]);
 });
-test('TVA suisse', () => { const T = C.calcule(dv({ devise: 'CHF', tva: '8.1', lignes: [L(1, 100)] })); eq([T.tva, T.ttc], [8.1, 108.1]); });
+test('TVA suisse', () => { const T = C.calcule(dv({ devise: 'CHF', tva: '8.1', lignes: [L(1, 100)] })); eq([T.ht, T.tva, T.ttc], [92.51, 7.49, 100]); });
 test('échéancier : le solde absorbe les arrondis', () => {
   const T = C.calcule(dv({ tva: '0', acompte: '33,33', lignes: [L(1, 100.01)] }));
   assert.equal(C.r2(T.echeancier[0][2] + T.echeancier[1][2]), T.ttc);
@@ -42,9 +42,10 @@ test('numérotation et validité', () => {
 test('CSV : aller-retour, mise à jour, ajout, prix illisible', () => {
   const g = [{ id: 'a', ref: 'R1', categorie: 'Parfums', designation: 'Eau "douce"; rose', contenance: '50 ml', eur: 1234.5, chf: null }]; let n = 0; const id = () => 'n' + ++n;
   eq(C.importer(g, C.versCSV(g), id), { grille: g, bilan: { ajoutes: 0, modifies: 1, illisibles: [], ignorees: 0 } });
-  const r = C.importer(g, 'Référence;Désignation;Prix HT EUR;Prix HT CHF\nR1;Eau;12,50 €;13.90\nR2;Crème;abc;\n;;5;\n', id);
+  const r = C.importer(g, 'Référence;Désignation;Prix TTC EUR;Prix TTC CHF\nR1;Eau;12,50 €;13.90\nR2;Crème;abc;\n;;5;\n', id);
   eq(r.bilan, { ajoutes: 1, modifies: 1, illisibles: ['ligne 3 (abc)'], ignorees: 1 });
   eq([r.grille[0].eur, r.grille[0].chf, r.grille[0].contenance, r.grille[1].categorie, r.grille[1].eur], [12.5, 13.9, '50 ml', 'Divers', null]);
   assert.throws(() => C.importer(g, 'a;b\n1;2', id));
+  assert.throws(() => C.importer(g, 'Désignation;Prix HT EUR\nx;1', id), /TTC/);
 });
 test('« Divers » est toujours en dernier', () => eq(['Divers', 'Zeste', 'Parfums', 'Ma catégorie'].sort(C.trierCategories), ['Parfums', 'Ma catégorie', 'Zeste', 'Divers']));

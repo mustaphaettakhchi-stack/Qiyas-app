@@ -19,7 +19,7 @@ Gardez toujours la même adresse : les données y sont attachées.
 
 ## Règles
 
-- Les prix sont **hors taxes**, un en EUR et un en CHF. Aucune conversion n'est faite. Un prix manquant bloque le PDF.
+- Les prix sont **TTC** (vente aux particuliers), un en EUR et un en CHF. La TVA est extraite du total : changer le taux ne change pas le prix payé. Aucune conversion n'est faite. Un prix manquant bloque le PDF.
 - Un devis a une seule société et une seule devise. Changer de société reprend les prix de la grille et vide les prix saisis à la main.
 - Modifier un devis signé retire la signature. Un bon de commande est verrouillé.
 - L'application ne fait pas de factures.

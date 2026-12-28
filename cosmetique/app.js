@@ -121,7 +121,7 @@ function rendreLignes() {
   $('lignes').innerHTML = T.cats.map(k => `<div class="cat">${esc(k.titre)}</div>` + k.lignes.map(l => `<div class="ligne" data-i="${l.i}">
     <div class="haut"><textarea data-k="designation" rows="1" dir="auto" aria-label="Désignation">${esc(l.designation)}</textarea>${cmd ? '' : '<button type="button" class="x" data-del aria-label="Retirer">×</button>'}</div>
     ${l.ref || l.contenance ? `<div class="muted">${esc([l.ref, l.contenance].filter(Boolean).join(' · '))}</div>` : ''}
-    <div class="pl"><label>Quantité<input data-k="q" inputmode="numeric" class="num" value="${esc(l.q)}"></label><label>Prix HT (${esc(cur.devise)})<input data-k="pu" inputmode="decimal" class="num" value="${esc(l.pu)}"></label><label>Remise %<input data-k="remise" inputmode="decimal" class="num" placeholder="0" value="${esc(l.remise)}"></label></div>
+    <div class="pl"><label>Quantité<input data-k="q" inputmode="numeric" class="num" value="${esc(l.q)}"></label><label>Prix TTC (${esc(cur.devise)})<input data-k="pu" inputmode="decimal" class="num" value="${esc(l.pu)}"></label><label>Remise %<input data-k="remise" inputmode="decimal" class="num" placeholder="0" value="${esc(l.remise)}"></label></div>
     <div class="tot"></div></div>`).join('')).join('') || '<p class="muted">Aucun produit. Ajoutez-en depuis votre grille.</p>';
   $('lignes').querySelectorAll('textarea').forEach(ajuster);
   $('lignes').querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', () => { cur.lignes[+el.closest('.ligne').dataset.i][el.dataset.k] = el.value; if (el.tagName === 'TEXTAREA') ajuster(el); modifie(); }));
@@ -138,9 +138,9 @@ function rendreTotaux() {
   $('fRem').classList.toggle('miss', T.remGlob == null); $('fTva').classList.toggle('miss', T.tauxTva == null || T.tauxTva > 100);
   $('fAc').classList.toggle('miss', C.pct(cur.acompte) == null); $('fVal').classList.toggle('miss', C.qte(cur.validite) == null);
   const n = T.erreurs.length;
-  $('tot').innerHTML = (T.remise ? `<div class="l"><span>Total brut HT</span><span>${m(T.brut)}</span></div><div class="l"><span>Remise</span><span>- ${m(T.remise)}</span></div>` : '')
-    + `<div class="l"><span>Total HT</span><b>${m(T.ht)}</b></div><div class="l"><span>TVA ${esc(C.taux(T.tauxTva ?? 0, cur.devise))}</span><span>${m(T.tva)}</span></div>
-    <div class="big">${m(T.ttc)}</div><small>TTC${n ? ` · ${n} ligne${n > 1 ? 's' : ''} à compléter` : ''}</small>
+  $('tot').innerHTML = (T.remise ? `<div class="l"><span>Total avant remise</span><span>${m(T.brut)}</span></div><div class="l"><span>Remise</span><span>- ${m(T.remise)}</span></div>` : '')
+    + `<div class="big">${m(T.ttc)}</div><small>TTC${n ? ` · ${n} ligne${n > 1 ? 's' : ''} à compléter` : ''}</small>
+    <div class="l"><span>dont TVA ${esc(C.taux(T.tauxTva ?? 0, cur.devise))}</span><span>${m(T.tva)}</span></div><div class="l"><span>Total hors taxes</span><span>${m(T.ht)}</span></div>
     <div class="ech">${T.echeancier.map(([l, p, v]) => `<div class="l"><span>${esc(l)} (${esc(C.taux(p, cur.devise))})</span><span>${m(v)}</span></div>`).join('')}</div>`;
 }
 
@@ -151,7 +151,7 @@ $('addP').onclick = () => { $('picker').hidden = !$('picker').hidden; $('pickQ')
 $('pickQ').oninput = rendreChoix;
 function rendreChoix() {
   const r = filtrer($('pickQ').value), k = prixCle();
-  $('pickList').innerHTML = r.slice(0, 60).map(g => `<button type="button" data-g="${esc(g.id)}">${esc([g.designation, g.contenance].filter(Boolean).join(' · '))}<br><small>${esc([g.ref, g.categorie].filter(Boolean).join(' · '))} · ${g[k] == null ? 'prix non renseigné' : esc(C.montant(g[k], cur.devise)) + ' HT'}</small></button>`).join('')
+  $('pickList').innerHTML = r.slice(0, 60).map(g => `<button type="button" data-g="${esc(g.id)}">${esc([g.designation, g.contenance].filter(Boolean).join(' · '))}<br><small>${esc([g.ref, g.categorie].filter(Boolean).join(' · '))} · ${g[k] == null ? 'prix non renseigné' : esc(C.montant(g[k], cur.devise)) + ' TTC'}</small></button>`).join('')
     + (r.length > 60 ? `<p class="muted" style="padding:0 10px">${r.length - 60} autres produits : précisez la recherche.</p>` : '')
     + `<button type="button"><b>Ligne libre</b> <small>(hors grille : livraison, coffret sur mesure…)</small></button>`;
   $('pickList').querySelectorAll('button').forEach(b => b.onclick = () => {
@@ -273,7 +273,7 @@ function editerProduit(g) {
   dialogue(`<h2>${g ? 'Modifier le produit' : 'Nouveau produit'}</h2><label for="pDes">Désignation</label><input id="pDes" value="${esc(v.designation)}">
     <label for="pCat">Catégorie (choisissez ou écrivez la vôtre)</label><input id="pCat" list="cats" value="${esc(v.categorie)}">
     <div class="grid2"><div><label for="pRef">Référence</label><input id="pRef" value="${esc(v.ref)}"></div><div><label for="pCon">Contenance</label><input id="pCon" placeholder="50 ml" value="${esc(v.contenance)}"></div>
-    <div><label for="pEur">Prix HT en EUR</label><input id="pEur" class="num" inputmode="decimal" value="${pr('eur')}"></div><div><label for="pChf">Prix HT en CHF</label><input id="pChf" class="num" inputmode="decimal" value="${pr('chf')}"></div></div>
+    <div><label for="pEur">Prix TTC en EUR</label><input id="pEur" class="num" inputmode="decimal" value="${pr('eur')}"></div><div><label for="pChf">Prix TTC en CHF</label><input id="pChf" class="num" inputmode="decimal" value="${pr('chf')}"></div></div>
     <div class="row">${g ? '<button class="btn" id="pDel">Supprimer</button>' : ''}<button class="btn" id="pNo">Annuler</button><button class="btn pri" id="pOk">Enregistrer</button></div>`);
   $('pNo').onclick = fermer;
   if (g) $('pDel').onclick = async () => { if (await confirmer(`Retirer « ${g.designation} » de la grille ? Les devis existants ne changent pas.`, 'Retirer')) { grille = grille.filter(x => x !== g); garderGrille(); rendreGrille(); } };
@@ -322,13 +322,14 @@ $('logoB').onclick = () => choisir('image/*', f => {
 
 $('sauv').onclick = async () => {
   reglages.sauvegarde = Date.now(); await garderReglages(); rendreReglages();
-  remettre(new Blob([JSON.stringify({ app: 'devis-cosmetiques', v: 1, reglages, grille, devis: liste })], { type: 'application/json' }), `sauvegarde-cosmetiques-${new Date().toISOString().slice(0, 10)}.json`);
+  remettre(new Blob([JSON.stringify({ app: 'devis-cosmetiques', v: 2, reglages, grille, devis: liste })], { type: 'application/json' }), `sauvegarde-cosmetiques-${new Date().toISOString().slice(0, 10)}.json`);
 };
 $('rest').onclick = () => choisir('.json,application/json', async f => {
   let d; try { d = JSON.parse(await f.text()); } catch { /* traité ci-dessous */ }
   const b64 = s => s == null || (/^[A-Za-z0-9+/=]+$/.test(s.jpg) && s.w > 0 && s.h > 0);
-  const valide = d?.app === 'devis-cosmetiques' && d.v === 1 && d.reglages?.vendeurs?.FR && d.reglages.vendeurs.CH && b64(d.reglages.logo) && Array.isArray(d.grille) && Array.isArray(d.devis)
+  const valide = d?.app === 'devis-cosmetiques' && d.v === 2 && d.reglages?.vendeurs?.FR && d.reglages.vendeurs.CH && b64(d.reglages.logo) && Array.isArray(d.grille) && Array.isArray(d.devis)
     && d.devis.every(x => x?.id && C.VENDEURS[x.vendeur] && x.client && Array.isArray(x.lignes) && Array.isArray(x.precisions) && Array.isArray(x.conditions) && b64(x.signature));
+  if (d?.app === 'devis-cosmetiques' && d.v === 1) { toast('Sauvegarde de la première version, avec des prix HT : elle ne peut pas être reprise en TTC.'); return; }
   if (!valide) { toast("Ce fichier n'est pas une sauvegarde de cette application."); return; }
   if (!(await confirmer(`Remplacer TOUT le contenu de cet appareil (${liste.length} devis, ${grille.length} produits) par la sauvegarde (${d.devis.length} devis, ${d.grille.length} produits) ?`, 'Remplacer'))) return;
   const r = { ...reglagesDefaut(), ...d.reglages }, compteurs = { ...r.compteurs };

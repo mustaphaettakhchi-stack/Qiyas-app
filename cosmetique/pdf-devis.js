@@ -2,7 +2,7 @@
 /* Mise en page A4 du devis et du bon de commande (adaptée du modèle « Devis chantier LAMAALAM ») */
 globalThis.devisPDF = function (dv, ENT, logo) {
   const C = Calcul, doc = new PDFLib.Doc(POLICES), T = C.calcule(dv);
-  const M = 15, PW = 210, BG = '#2A1A22', ACC = '#A63A5B', CLAIR = '#F0A9BC', CR = '#FBF3F5', MU = '#C9B4BC', GR = '#75636B', TINT = '#FBEBEF', BOX = '#F8F4F5', FIL = '#E9DDE1';
+  const M = 15, PW = 210, BG = '#14100D', ACC = '#7A4E2D', CLAIR = '#D9B99B', CR = '#F7EFE6', MU = '#BFAE9E', GR = '#6B5C50', TINT = '#EFE2D3', BOX = '#F8F3ED', FIL = '#E3D5C5';
   const TOP = 40, BOTTOM = 273, commande = dv.statut === 'commande', dev = dv.devise;
   const titre = commande ? 'BON DE COMMANDE' : 'DEVIS', no = commande ? dv.cmdNumero : dv.numero;
   const mt = v => C.montant(v, dev), nb = v => C.nombre(v, dev);
@@ -42,7 +42,7 @@ globalThis.devisPDF = function (dv, ENT, logo) {
   const rem = T.cats.some(k => k.lignes.some(l => l._rem > 0));
   const X = { ref: M + 1.5, des: M + 25, q: rem ? 129 : 143, pu: rem ? 153 : 167, rem: 169, tot: PW - M - 1.5 }, DW = X.q - 12 - X.des;
   const head = () => { doc.rect(M, y, PW - 2 * M, 7, BG);
-    [['Réf.', X.ref], ['Désignation', X.des], ['Qté', X.q, 'right'], ['P.U. HT', X.pu, 'right'], ...(rem ? [['Remise', X.rem, 'right']] : []), ['Total HT', X.tot, 'right']]
+    [['Réf.', X.ref], ['Désignation', X.des], ['Qté', X.q, 'right'], ['P.U. TTC', X.pu, 'right'], ...(rem ? [['Remise', X.rem, 'right']] : []), ['Total TTC', X.tot, 'right']]
       .forEach(([s, x, align]) => doc.text(x, y + 4.6, s, { font: 'B', size: 8, color: CR, align })); y += 7; };
   const prep = l => { const d = doc.wrap([l.designation, l.contenance].filter(Boolean).join(' · '), 'R', 8.5, DW), r = doc.wrap(l.ref || '', 'R', 7.5, 21); return { d, r, h: Math.max(d.length, r.length) * 4.1 + 3.4 }; };
   head();
@@ -65,13 +65,15 @@ globalThis.devisPDF = function (dv, ENT, logo) {
   }
 
   // Totaux
-  const tot = [...(T.remise ? [['Total brut HT', mt(T.brut)], [`Remise ${C.taux(T.remGlob, dev)}`, '- ' + mt(T.remise)]] : []), ['Total HT', mt(T.ht)], [`TVA ${C.taux(T.tauxTva, dev)}`, mt(T.tva)]];
-  need(tot.length * 6 + 20); y += 3; const x0 = PW - M - 86; doc.line(x0, y, PW - M, y, ACC, 0.6);
+  const tot = T.remise ? [['Total avant remise', mt(T.brut)], [`Remise ${C.taux(T.remGlob, dev)}`, '- ' + mt(T.remise)]] : [];
+  need(tot.length * 6 + 32); y += 3; const x0 = PW - M - 86; doc.line(x0, y, PW - M, y, ACC, 0.6);
   tot.forEach(([l, v]) => { y += 6; doc.text(PW - M - 44, y, l, { size: 9, align: 'right' }); doc.text(PW - M - 2, y, v, { size: 9, align: 'right' }); });
   y += 3; doc.rect(x0, y, 86, 10, BG);
   doc.text(PW - M - 44, y + 6.7, 'TOTAL TTC', { font: 'B', size: 11, color: CR, align: 'right' });
   doc.text(PW - M - 2, y + 6.7, mt(T.ttc), { font: 'B', size: ajuste(mt(T.ttc), 'B', 11, 40), color: CLAIR, align: 'right' });
-  y += 17;
+  y += 15;
+  [[`dont TVA ${C.taux(T.tauxTva, dev)}`, mt(T.tva)], ['Total hors taxes', mt(T.ht)]].forEach(([l, v]) => { doc.text(PW - M - 44, y, l, { size: 8.5, color: GR, align: 'right' }); doc.text(PW - M - 2, y, v, { size: 8.5, color: GR, align: 'right' }); y += 4.8; });
+  y += 4;
   const para = (s, size = 8.5) => doc.wrap(s, 'R', size, PW - 2 * M - 4).forEach(l => { need(4.4); doc.text(M, y, l, { size }); y += 4.4; });
   para(`${commande ? 'Arrêté le présent bon de commande' : 'Arrêté le présent devis'} à la somme de : ${C.lettres(T.ttc, dev)} TTC.`, 9);
   if (dv.mentionTva) para(dv.mentionTva);
